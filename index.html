@@ -53,6 +53,18 @@
   .flip{position:absolute;left:15px;top:51px;width:270px;height:498px}       /* 640x1180 等比縮放 */
   .flip canvas{width:100%;height:100%;display:block}
 
+  /* 貼文內多圖輪播：停在某張貼文時疊在媒體區上方，可點左右箭頭換圖；翻頁中隱藏 */
+  .mc{position:absolute;left:0;width:100%;overflow:hidden;background:#000;visibility:hidden}
+  .mc.show{visibility:visible}
+  .mc .track{display:flex;height:100%;transition:transform .35s ease}
+  .mc .track img{flex:0 0 100%;width:100%;height:100%;display:block}
+  .mc .arr{position:absolute;top:50%;width:26px;height:26px;margin-top:-13px;border:0;border-radius:50%;background:rgba(255,255,255,.85);color:#333;font-size:18px;line-height:24px;text-align:center;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .mc .arr.l{left:6px}.mc .arr.r{right:6px}
+  .mc .arr:disabled{opacity:.35;cursor:default}
+  .mc .dots{position:absolute;bottom:7px;left:0;right:0;display:flex;justify-content:center;gap:4px}
+  .mc .dots b{width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.5)}
+  .mc .dots b.on{background:#fff}
+
   /* 頁碼與捲動提示 */
   .pager{position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:5}
   .pager b{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.4)}
@@ -94,7 +106,13 @@
     <div class="phone"><div class="screen" id="s-new">
       <div class="article"><i></i><i></i><i></i><i></i><i></i><i class="s"></i><div class="pic"></div><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="zone"><div class="sticky">
-        <div class="flip"><canvas id="cv"></canvas></div>
+        <div class="flip"><canvas id="cv"></canvas>
+          <div class="mc" id="mc"><div class="track" id="track"></div>
+            <button class="arr l" id="ml" aria-label="上一張圖">‹</button>
+            <button class="arr r" id="mr" aria-label="下一張圖">›</button>
+            <div class="dots" id="mdots"></div>
+          </div>
+        </div>
         <div class="pager" id="pg-new"></div>
       </div></div>
       <div class="article"><i></i><i></i><i></i><i></i><i class="s"></i><div class="pic"></div><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -104,6 +122,7 @@
       <li>一次只顯示一則貼文，放大到接近全屏，不再露出前後 cut（比照 Post Lite）。</li>
       <li>換 cut 用文中鎖屏的 page-curl 翻頁，跟著捲動進度翻；轉場/停留比例 50。</li>
       <li>翻頁只作用在貼文上，底色/底圖固定不動。</li>
+      <li>貼文內多圖：點圖片左右箭頭換圖；翻到下一則再翻回來，會停在剛剛看的那張。</li>
       <li>只有滑動輪播，沒有自動輪播。</li>
     </ul>
   </div>
@@ -114,7 +133,7 @@
   1. 全屏：展開後只顯示目前這則貼文並放大，不再看到後面 cut 的襯底。<br>
   2. 轉場：沿用文中鎖屏 page-curl 翻頁與「轉場/停留比例」，翻頁範圍限定在貼文，安全範圍的底色/底圖不動。<br>
   3、4. 文中鎖屏的核心是使用者滑動互動，所以調整後只保留滑動輪播，不提供自動輪播與秒數設定，與原文中鎖屏機制一致。<br><br>
-  <b>示意說明</b>：貼文內容與圖片皆為示意。翻頁效果直接載入文中鎖屏線上預覽頁使用的 page-flip 程式；demo 中為了套用翻頁，把每則貼文先轉成圖片，正式版貼文內的影片、按鈕等互動要另外評估怎麼跟翻頁共存。
+  <b>示意說明</b>：貼文內容與圖片皆為示意。翻頁效果直接載入文中鎖屏線上預覽頁使用的 page-flip 程式；demo 中為了套用翻頁，把每則貼文先轉成圖片，停在某則貼文時，媒體區會換成可點擊的左右輪播；翻頁中則顯示當下選到的那張圖。正式版貼文內的影片等互動，要另外評估怎麼跟翻頁共存。
 </footer>
 
 <!-- 文中鎖屏 page-curl 翻頁：直接載入線上預覽頁的同一支程式 -->
@@ -187,28 +206,112 @@
   (function () {
     const screen = document.getElementById('s-new');
     const setDot = makePager(document.getElementById('pg-new'));
-    const srcs = [1, 2, 3].map((i) => `img/full-${i}.png`);
+    const M = 3;                                   // 每則貼文的圖片數
+    const W = 640, H = 1180;                       // 貼文圖原始尺寸
+    const MEDIA = { y: 170, h: 878 };              // 媒體區在貼文圖中的位置（同尺寸座標）
+    const mc = document.getElementById('mc');
+    const track = document.getElementById('track');
+    const btnL = document.getElementById('ml');
+    const btnR = document.getElementById('mr');
+    const mdots = document.getElementById('mdots');
 
-    // 先載入全部圖片，再建立翻頁
-    Promise.all(srcs.map((s) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = s; })))
-      .then((imgs) => {
-        const flip = pageFlip({
-          cv: document.getElementById('cv'),
-          width: 640,
-          height: 1180,
-          imgs: imgs,
-          afterInit: () => {},
-          handleClick: () => {},
-          handleSlideChange: () => {},
-        });
-        function update() {
-          const p = normalizeProgress(zonePercent(screen), N, HOLD);
-          flip.setProgress(p);
-          setDot(Math.round(p * (N - 1)));
-        }
-        screen.addEventListener('scroll', update, { passive: true });
-        update();
+    // 依顯示尺寸換算媒體區位置，讓可點擊的輪播剛好疊在貼文圖的媒體區
+    const scale = 270 / W;
+    mc.style.top = MEDIA.y * scale + 'px';
+    mc.style.height = MEDIA.h * scale + 'px';
+    for (let m = 0; m < M; m++) mdots.appendChild(document.createElement('b'));
+
+    const load = (s) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = s; });
+    // full[cut][m]：每則貼文、每張圖各一張完整貼文圖（翻頁時顯示目前選到的那張）
+    const fullSrc = [], mediaSrc = [];
+    for (let c = 1; c <= N; c++) for (let m = 1; m <= M; m++) {
+      fullSrc.push(`img/full-${c}-${m}.png`);
+      mediaSrc.push(`img/media-${c}-${m}.png`);
+    }
+
+    Promise.all(fullSrc.map(load)).then((all) => {
+      const full = [];
+      for (let c = 0; c < N; c++) full.push(all.slice(c * M, c * M + M));
+
+      // 每則貼文一張畫布，交給翻頁程式；換圖時重畫這張畫布
+      const sel = new Array(N).fill(0);           // 每則貼文目前選到第幾張圖
+      const pages = full.map((imgs, c) => {
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        cv.getContext('2d').drawImage(imgs[0], 0, 0);
+        return cv;
       });
+      function redraw(c) {
+        const ctx = pages[c].getContext('2d');
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(full[c][sel[c]], 0, 0);
+      }
+
+      const flip = pageFlip({
+        cv: document.getElementById('cv'),
+        width: W,
+        height: H,
+        imgs: pages,
+        afterInit: () => {},
+        handleClick: () => {},
+        handleSlideChange: () => {},
+      });
+
+      let lastP = 0;
+      // 輪播疊層顯示指定貼文的圖片與目前位置
+      let shownCut = -1;
+      function showCarousel(c) {
+        if (shownCut !== c) {
+          shownCut = c;
+          track.style.transition = 'none';
+          track.innerHTML = '';
+          for (let m = 1; m <= M; m++) {
+            const im = document.createElement('img');
+            im.src = mediaSrc[c * M + m - 1];
+            im.alt = `貼文 ${c + 1} 圖 ${m}`;
+            track.appendChild(im);
+          }
+          track.offsetWidth;                        // 先套用位置再恢復動畫
+        }
+        track.style.transform = `translateX(${-sel[c] * 100}%)`;
+        track.style.transition = '';
+        btnL.disabled = sel[c] === 0;
+        btnR.disabled = sel[c] === M - 1;
+        [...mdots.children].forEach((d, k) => d.classList.toggle('on', k === sel[c]));
+      }
+
+      // 點左右箭頭換圖：更新選擇、輪播疊層與翻頁用畫布
+      function go(step) {
+        const c = Math.round(lastP * (N - 1));
+        const next = Math.min(M - 1, Math.max(0, sel[c] + step));
+        if (next === sel[c]) return;
+        sel[c] = next;
+        redraw(c);
+        showCarousel(c);
+      }
+      btnL.addEventListener('click', (e) => { e.stopPropagation(); go(-1); });
+      btnR.addEventListener('click', (e) => { e.stopPropagation(); go(1); });
+
+      function update() {
+        const p = normalizeProgress(zonePercent(screen), N, HOLD);
+        lastP = p;
+        const pos = p * (N - 1);
+        // 停在中間某張時，進度往前退一點點：剛好停在兩段翻頁的交界，往回捲時翻頁程式會用錯圖
+        const k = Math.round(pos);
+        const safeP = Math.abs(pos - k) < 1e-6 && k > 0 && k < N - 1 ? p - 1e-4 : p;
+        flip.setProgress(safeP);
+        const c = Math.round(pos);
+        setDot(c);
+        // 停留中（沒有在翻頁）才顯示可點擊的輪播；翻頁中交給畫布
+        const resting = Math.abs(pos - c) < 0.001;
+        if (resting) showCarousel(c);
+        mc.classList.toggle('show', resting);
+      }
+      screen.addEventListener('scroll', update, { passive: true });
+      update();
+      // 預先載入媒體圖，避免第一次換圖閃白
+      mediaSrc.forEach(load);
+    });
   })();
 </script>
 </body>

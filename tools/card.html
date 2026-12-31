@@ -15,13 +15,14 @@ body{width:640px;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-ser
 .media p{font-size:30px;margin-top:18px;opacity:.95}
 .media .tag{position:absolute;top:20px;left:20px;font-size:22px;background:rgba(0,0,0,.35);padding:6px 14px;border-radius:20px}
 .dots{position:absolute;bottom:16px;display:flex;gap:8px}.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.5)}.dots i.on{background:#fff}
+.arr{position:absolute;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:rgba(255,255,255,.85);color:#333;font-size:30px;line-height:42px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}.arr.l{left:14px}.arr.r{right:14px}.arr.off{opacity:.35}
 .cta{height:62px;background:linear-gradient(90deg,#6a1b9a,#c2185b,#f57c00);color:#fff;font-weight:700;font-size:24px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
 .react{display:flex;align-items:center;gap:26px;padding:16px 18px 18px;font-size:24px;color:#333}
 .react span:last-child{margin-left:auto}
 </style></head><body><div class="card">
 <div class="brand"><div class="logo">A2</div><span>ad2_demo_brand</span></div>
 <div class="content" id="ct"></div>
-<div class="media" id="md"><span class="tag" id="tg"></span><h1 id="t1"></h1><p id="t2"></p><div class="dots"><i class="on"></i><i></i><i></i></div></div>
+<div class="media" id="md"><span class="tag" id="tg"></span><h1 id="t1"></h1><p id="t2"></p><span class="arr l" id="al">‹</span><span class="arr r" id="ar">›</span><div class="dots" id="dt"><i></i><i></i><i></i></div></div>
 <div class="cta"><span>了解更多</span><span>›</span></div>
 <div class="react"><span>♡ 537</span><span>◯ 9</span><span>➢</span><span>⌑</span></div>
 </div>
@@ -33,5 +34,10 @@ const D=[
  {bg:'linear-gradient(160deg,#4fc3f7,#1565c0)',t1:'全館<br>滿千折百',t2:'CUT 2 ・ 示意素材',c:'週末快閃活動開跑，<b>#滿千折百</b> 線上線下同步，會員再享雙倍點數回饋⋯⋯'},
  {bg:'linear-gradient(160deg,#81c784,#2e7d32)',t1:'立即<br>搶先預約',t2:'CUT 3 ・ 示意素材',c:'預約就抽好禮，<b>#搶先預約</b> 前 100 名加贈專屬周邊，快來留下你的名字⋯⋯'}][i];
 if(q.get('full')){document.body.className='full';document.body.style.setProperty('--h',q.get('h')+'px')}
-md.style.background=D.bg;t1.innerHTML=D.t1;t2.textContent=D.t2;ct.innerHTML=D.c;tg.textContent='示意';
+const m=+(q.get('m')||0);
+// 同一則貼文的 3 張圖：色相旋轉做出不同畫面
+md.style.background=D.bg;md.style.filter=`hue-rotate(${m*40}deg)`;
+t1.innerHTML=m===0?D.t1:['','商品特寫','活動辦法'][m];t2.textContent=D.t2.replace('CUT','CUT')+` ・ 圖 ${m+1}/3`;
+[...dt.children].forEach((d,k)=>d.classList.toggle('on',k===m));al.classList.toggle('off',m===0);ar.classList.toggle('off',m===2);
+if(q.get('bare')){al.remove();ar.remove();dt.remove();}ct.innerHTML=D.c;tg.textContent='示意';
 </script></body></html>
