@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>
+/* 示意 IG 貼文卡片：只用來產生 demo 圖片，不是正式模組 */
+*{box-sizing:border-box;margin:0}
+body{width:640px;font-family:-apple-system,"PingFang TC","Noto Sans TC",sans-serif;background:transparent}
+.card{width:640px;background:#fff;border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.full .card{height:var(--h)}
+.brand{display:flex;align-items:center;gap:14px;padding:18px 18px 0;font-weight:700;font-size:26px}
+.logo{width:52px;height:52px;border-radius:50%;background:linear-gradient(45deg,#f09433,#dc2743,#bc1888);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px}
+.content{padding:12px 18px 0;font-size:24px;line-height:1.5;color:#222;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.content b{color:#2a5bd7;font-weight:400}
+.media{margin-top:16px;height:640px;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+.full .media{flex:1;height:auto}
+.media h1{font-size:76px;line-height:1.1;text-shadow:0 4px 16px rgba(0,0,0,.3)}
+.media p{font-size:30px;margin-top:18px;opacity:.95}
+.media .tag{position:absolute;top:20px;left:20px;font-size:22px;background:rgba(0,0,0,.35);padding:6px 14px;border-radius:20px}
+.dots{position:absolute;bottom:16px;display:flex;gap:8px}.dots i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.5)}.dots i.on{background:#fff}
+.cta{height:62px;background:linear-gradient(90deg,#6a1b9a,#c2185b,#f57c00);color:#fff;font-weight:700;font-size:24px;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
+.react{display:flex;align-items:center;gap:26px;padding:16px 18px 18px;font-size:24px;color:#333}
+.react span:last-child{margin-left:auto}
+</style></head><body><div class="card">
+<div class="brand"><div class="logo">A2</div><span>ad2_demo_brand</span></div>
+<div class="content" id="ct"></div>
+<div class="media" id="md"><span class="tag" id="tg"></span><h1 id="t1"></h1><p id="t2"></p><div class="dots"><i class="on"></i><i></i><i></i></div></div>
+<div class="cta"><span>了解更多</span><span>›</span></div>
+<div class="react"><span>♡ 537</span><span>◯ 9</span><span>➢</span><span>⌑</span></div>
+</div>
+<script>
+// 依網址參數切換 cut 內容與是否全屏
+const q=new URLSearchParams(location.search),i=+q.get('cut');
+const D=[
+ {bg:'linear-gradient(160deg,#ff8a65,#d84315)',t1:'冬季限定<br>新品上市',t2:'CUT 1 ・ 示意素材',c:'今年冬天最暖的選擇來了！限量 3000 組，<b>#冬季限定</b> 現在下單再送好禮，數量有限送完為止⋯⋯'},
+ {bg:'linear-gradient(160deg,#4fc3f7,#1565c0)',t1:'全館<br>滿千折百',t2:'CUT 2 ・ 示意素材',c:'週末快閃活動開跑，<b>#滿千折百</b> 線上線下同步，會員再享雙倍點數回饋⋯⋯'},
+ {bg:'linear-gradient(160deg,#81c784,#2e7d32)',t1:'立即<br>搶先預約',t2:'CUT 3 ・ 示意素材',c:'預約就抽好禮，<b>#搶先預約</b> 前 100 名加贈專屬周邊，快來留下你的名字⋯⋯'}][i];
+if(q.get('full')){document.body.className='full';document.body.style.setProperty('--h',q.get('h')+'px')}
+md.style.background=D.bg;t1.innerHTML=D.t1;t2.textContent=D.t2;ct.innerHTML=D.c;tg.textContent='示意';
+</script></body></html>
